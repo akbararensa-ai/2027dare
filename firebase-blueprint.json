@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "Wish": {
+      "title": "Wish",
+      "description": "A public hope or message for 2027 rendered as an interactive star in the shared night sky.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID for the wish."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional sender display name; empty when anonymous."
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "Whether the sender chose to remain anonymous."
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional country or region name."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500,
+          "description": "Personal message or hope for the year 2027."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional validated YouTube music URL."
+        },
+        "youtubeVideoId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(|[a-zA-Z0-9_\\-]{11})$",
+          "description": "Optional 11-character YouTube video ID."
+        },
+        "youtubeTitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional song or video title fetched from YouTube oEmbed."
+        },
+        "starColor": {
+          "type": "string",
+          "enum": ["#F7F3E8", "#F4C97A", "#A7D8FF", "#F2B5C7", "#CBB5F7", "#9CE5D0"],
+          "description": "Selected visual tint for the star."
+        },
+        "x": {
+          "type": "number",
+          "description": "Horizontal coordinate in sky canvas space (-2400 to 2400)."
+        },
+        "y": {
+          "type": "number",
+          "description": "Vertical coordinate in sky canvas space (-1400 to 1400)."
+        },
+        "brightness": {
+          "type": "number",
+          "description": "Base star brightness multiplier (0.5 to 1.5)."
+        },
+        "reactionCount": {
+          "type": "integer",
+          "description": "Total number of Send a Star reactions."
+        },
+        "reportCount": {
+          "type": "integer",
+          "description": "Total number of moderation reports filed (admin-updated)."
+        },
+        "lastReactionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ID of the latest atomic reaction document for rule-level integrity."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "pending", "hidden", "rejected"],
+          "description": "Moderation visibility status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of wish creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "displayName",
+        "isAnonymous",
+        "country",
+        "message",
+        "youtubeUrl",
+        "youtubeVideoId",
+        "youtubeTitle",
+        "starColor",
+        "x",
+        "y",
+        "brightness",
+        "reactionCount",
+        "reportCount",
+        "lastReactionId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reaction": {
+      "title": "Reaction",
+      "description": "A single Send a Star reaction from an anonymous visitor ID to prevent duplicate stars.",
+      "type": "object",
+      "properties": {
+        "wishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["wishId", "visitorId", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "A moderation report submitted by a visitor for an inappropriate or abusive wish.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["spam", "harassment", "inappropriate", "other"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reporterVisitorId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "wishId",
+        "reason",
+        "details",
+        "reporterVisitorId",
+        "status",
+        "createdAt"
+      ]
+    },
+    "VisitorSession": {
+      "title": "VisitorSession",
+      "description": "Anonymous session record for aggregate analytics and presence fallback.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "id"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "language", "createdAt", "lastSeenAt"]
+    },
+    "EventSettings": {
+      "title": "EventSettings",
+      "description": "Global New Year 2027 countdown and moderation settings controlled by administrators.",
+      "type": "object",
+      "properties": {
+        "targetIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "submissionsEnabled": {
+          "type": "boolean"
+        },
+        "autoApprove": {
+          "type": "boolean"
+        },
+        "celebrationActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "targetIso",
+        "timezone",
+        "submissionsEnabled",
+        "autoApprove",
+        "celebrationActive",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit administrator allowlist record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Shared wishes displayed as stars in the night sky."
+    },
+    "/wishes/{wishId}/reactions/{reactionId}": {
+      "schema": { "$ref": "#/entities/Reaction" },
+      "description": "One Send a Star reaction document per visitor per wish."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Private moderation reports visible only to administrators."
+    },
+    "/visitor_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VisitorSession" },
+      "description": "Anonymous visitor session records (no IP or PII)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/EventSettings" },
+      "description": "Publicly readable event settings doc (/settings/event), admin-writable."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator allowlist for RBAC verification."
+    }
+  }
+}

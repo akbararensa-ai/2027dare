@@ -1,0 +1,238 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'akbararensa@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isAllowedColor(color) {
+      return color in ['#F7F3E8', '#F4C97A', '#A7D8FF', '#F2B5C7', '#CBB5F7', '#9CE5D0'];
+    }
+
+    function isValidWishData(data) {
+      return data.id is string && isValidId(data.id)
+        && data.displayName is string && data.displayName.size() <= 60
+        && data.isAnonymous is bool
+        && data.country is string && data.country.size() <= 60
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 500
+        && data.youtubeUrl is string && data.youtubeUrl.size() <= 200
+        && (data.youtubeUrl == '' || data.youtubeUrl.matches('^https://(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be)/.*$'))
+        && data.youtubeVideoId is string && data.youtubeVideoId.size() <= 20
+        && data.youtubeVideoId.matches('^(|[a-zA-Z0-9_\\-]{11})$')
+        && data.youtubeTitle is string && data.youtubeTitle.size() <= 160
+        && data.starColor is string && isAllowedColor(data.starColor)
+        && data.x is number && data.x >= -2400 && data.x <= 2400
+        && data.y is number && data.y >= -1400 && data.y <= 1400
+        && data.brightness is number && data.brightness >= 0.5 && data.brightness <= 1.5
+        && data.reactionCount is int && data.reactionCount >= 0
+        && data.reportCount is int && data.reportCount >= 0
+        && data.lastReactionId is string && data.lastReactionId.size() <= 64
+        && data.status in ['approved', 'pending', 'hidden', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWishCreate(data, wishId) {
+      return data.keys().hasAll([
+          'id', 'displayName', 'isAnonymous', 'country', 'message',
+          'youtubeUrl', 'youtubeVideoId', 'youtubeTitle', 'starColor',
+          'x', 'y', 'brightness', 'reactionCount', 'reportCount',
+          'lastReactionId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'displayName', 'isAnonymous', 'country', 'message',
+          'youtubeUrl', 'youtubeVideoId', 'youtubeTitle', 'starColor',
+          'x', 'y', 'brightness', 'reactionCount', 'reportCount',
+          'lastReactionId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidWishData(data)
+        && data.id == wishId
+        && data.reactionCount == 0
+        && data.reportCount == 0
+        && data.lastReactionId == ''
+        && data.status in ['approved', 'pending']
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function submissionsAllowedForStatus(status) {
+      return !exists(/databases/$(database)/documents/settings/event)
+        || (
+          get(/databases/$(database)/documents/settings/event).data.submissionsEnabled == true
+          && (
+            get(/databases/$(database)/documents/settings/event).data.autoApprove == true
+            || status == 'pending'
+          )
+        );
+    }
+
+    function isValidReaction(data, wishId, reactionId) {
+      return data.keys().hasAll(['wishId', 'visitorId', 'createdAt'])
+        && data.keys().hasOnly(['wishId', 'visitorId', 'createdAt'])
+        && data.wishId is string && data.wishId == wishId
+        && data.visitorId is string && isValidId(data.visitorId)
+        && data.visitorId.size() >= 8
+        && data.visitorId == reactionId
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.keys().hasAll(['id', 'wishId', 'reason', 'details', 'reporterVisitorId', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'wishId', 'reason', 'details', 'reporterVisitorId', 'status', 'createdAt'])
+        && data.id is string && isValidId(data.id) && data.id == reportId
+        && data.wishId is string && isValidId(data.wishId)
+        && data.reason in ['spam', 'harassment', 'inappropriate', 'other']
+        && data.details is string && data.details.size() <= 300
+        && data.reporterVisitorId is string && isValidId(data.reporterVisitorId) && data.reporterVisitorId.size() >= 8
+        && data.status in ['open', 'resolved', 'dismissed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVisitorSession(data, sessionId) {
+      return data.keys().hasAll(['sessionId', 'language', 'createdAt', 'lastSeenAt'])
+        && data.keys().hasOnly(['sessionId', 'language', 'createdAt', 'lastSeenAt'])
+        && data.sessionId is string && isValidId(data.sessionId) && data.sessionId.size() >= 8
+        && data.sessionId == sessionId
+        && data.language in ['en', 'id']
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function isValidEventSettings(data) {
+      return data.keys().hasAll(['targetIso', 'timezone', 'submissionsEnabled', 'autoApprove', 'celebrationActive', 'updatedAt'])
+        && data.keys().hasOnly(['targetIso', 'timezone', 'submissionsEnabled', 'autoApprove', 'celebrationActive', 'updatedAt'])
+        && data.targetIso is string && data.targetIso.size() >= 10 && data.targetIso.size() <= 40
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 60
+        && data.submissionsEnabled is bool
+        && data.autoApprove is bool
+        && data.celebrationActive is bool
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedAt'])
+        && data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 120
+        && data.addedAt is timestamp && data.addedAt == request.time;
+    }
+
+    match /wishes/{wishId} {
+      allow get: if isValidId(wishId) && (existing().status == 'approved' || isAdmin());
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(wishId)
+        && isValidWishCreate(incoming(), wishId)
+        && submissionsAllowedForStatus(incoming().status);
+
+      allow update: if isValidId(wishId)
+        && isValidWishData(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().status == 'approved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reactionCount', 'lastReactionId', 'updatedAt'])
+            && incoming().reactionCount == existing().reactionCount + 1
+            && isValidId(incoming().lastReactionId)
+            && !exists(/databases/$(database)/documents/wishes/$(wishId)/reactions/$(incoming().lastReactionId))
+            && existsAfter(/databases/$(database)/documents/wishes/$(wishId)/reactions/$(incoming().lastReactionId))
+          )
+        );
+
+      allow delete: if isValidId(wishId) && isAdmin();
+
+      match /reactions/{reactionId} {
+        allow get: if isValidId(wishId) && isValidId(reactionId);
+        allow list: if false;
+        allow create: if isValidId(wishId)
+          && isValidId(reactionId)
+          && isValidReaction(incoming(), wishId, reactionId)
+          && exists(/databases/$(database)/documents/wishes/$(wishId))
+          && get(/databases/$(database)/documents/wishes/$(wishId)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/wishes/$(wishId)).data.reactionCount
+             == get(/databases/$(database)/documents/wishes/$(wishId)).data.reactionCount + 1
+          && getAfter(/databases/$(database)/documents/wishes/$(wishId)).data.lastReactionId == reactionId;
+        allow update, delete: if isValidId(wishId) && isValidId(reactionId) && isAdmin();
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(reportId)
+        && isValidReport(incoming(), reportId)
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/wishes/$(incoming().wishId))
+        && get(/databases/$(database)/documents/wishes/$(incoming().wishId)).data.status == 'approved';
+      allow update: if isValidId(reportId)
+        && isAdmin()
+        && isValidReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().wishId == existing().wishId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /visitor_sessions/{sessionId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(sessionId)
+        && isValidVisitorSession(incoming(), sessionId)
+        && incoming().createdAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isValidVisitorSession(incoming(), sessionId)
+        && incoming().sessionId == existing().sessionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastSeenAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'lastSeenAt']);
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'event' || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId)
+        && settingId == 'event'
+        && isAdmin()
+        && isValidEventSettings(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isSignedIn() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming(), uid);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

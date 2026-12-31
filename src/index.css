@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    background-color: #04060e;
+    color: #f4f1ea;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+}
+
+/* Smooth cinematic fade-ins (compositor-only) */
+@keyframes skyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes subtleGlowPulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes modalRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes envelopeLaunch {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 60px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -65vh) scale(0.18);
+  }
+}
+
+.animate-sky-fade {
+  animation: skyFadeIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-sky-fade-delay {
+  opacity: 0;
+  animation: skyFadeIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+}
+
+.animate-sky-fade-delay-2 {
+  opacity: 0;
+  animation: skyFadeIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.65s forwards;
+}
+
+.animate-modal-rise {
+  animation: modalRise 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 6s ease-in-out infinite;
+}
+
+.animate-subtle-glow {
+  animation: subtleGlowPulse 3.6s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle custom dark scrollbar for drawers & modals */
+.sky-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sky-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sky-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 234, 0.16);
+  border-radius: 999px;
+}
+
+.sky-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 241, 234, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sky-fade,
+  .animate-sky-fade-delay,
+  .animate-sky-fade-delay-2,
+  .animate-modal-rise,
+  .animate-gentle-float,
+  .animate-subtle-glow {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

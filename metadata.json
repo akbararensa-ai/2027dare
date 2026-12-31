@@ -1,0 +1,6 @@
+{
+  "name": "Dear 2027 — Letters to the Sky",
+  "description": "A cinematic shared night sky where people around the world send their hopes, wishes, and songs for 2027 as glowing stars.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
